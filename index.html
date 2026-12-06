@@ -778,6 +778,27 @@ footer.site ul a:hover svg{color:var(--accent)}
             </div>
           </form>
 
+          <!-- ক্যাটাগরি ম্যানেজার -->
+          <div class="editor-panel" id="cat-panel">
+            <h3>Categories / ক্যাটাগরি</h3>
+            <div class="form-error" id="cat-error" role="alert"></div>
+            <div class="admin-list" id="cat-list"></div>
+            <div class="form-row" style="margin-top:14px">
+              <div class="field">
+                <label for="cat-new-name">নতুন ক্যাটাগরি (English নাম)</label>
+                <input type="text" id="cat-new-name" placeholder="যেমন: AI" />
+              </div>
+              <div class="field">
+                <label for="cat-new-bn">বাংলা নাম</label>
+                <input type="text" id="cat-new-bn" placeholder="যেমন: এআই" />
+              </div>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap">
+              <button class="btn btn-primary" type="button" id="cat-add-btn">+ Add Category</button>
+            </div>
+            <p class="cover-note">নাম বদলালে ওই ক্যাটাগরির সব পোস্টের ক্যাটাগরিও সাথে সাথে বদলে যাবে। কোনো ক্যাটাগরিতে পোস্ট থাকলে সেটা ডিলিট করা যাবে না — আগে ওই পোস্টগুলোর ক্যাটাগরি বদলাতে হবে।</p>
+          </div>
+
           <div class="admin-list" id="admin-list"></div>
         </div>
       </div>
@@ -1300,11 +1321,72 @@ function onFsSnapshot(snap){
   renderList();
   if ((location.hash || "").indexOf("#/post/") === 0) route();
   if ($("#view-admin").classList.contains("active")) renderAdminList();
+  if ($("#view-admin").classList.contains("active") && currentUser) renderCatList();
 }
 function onFsError(err){
   fsLoaded = true;
   if (window.console) console.warn("Firestore read failed, showing sample posts:", err);
   if ((location.hash || "").indexOf("#/post/") === 0) route();
+}
+
+/* ================== ক্যাটাগরি (Firestore `categories`) ==================
+   Admin থেকে ক্যাটাগরি যোগ / এডিট / ডিলিট করা যায়। Firestore-এ ক্যাটাগরি
+   থাকলে সেটাই চলে (হোম চিপ, ফুটার, Admin ড্রপডাউন — সব); না থাকলে নিচের
+   ডিফল্ট তালিকা। Admin লগইন থাকলে ডিফল্ট তালিকাটা প্রথমবার Firestore-এ
+   সেভ হয়ে যায়। নাম বদলালে ওই ক্যাটাগরির সব পোস্টের ক্যাটাগরিও বদলে যায়। */
+var CAT_DOCS = [], catsSeeded = false, seedingCats = false;
+var DEFAULT_CATS = [
+  { name: "Editing Tips", nameBn: "এডিটিং টিপস", order: 1 },
+  { name: "Color Grading", nameBn: "কালার গ্রেডিং", order: 2 },
+  { name: "Thumbnails & SEO", nameBn: "থাম্বনেইল ও SEO", order: 3 },
+  { name: "Motion Graphics", nameBn: "মোশন গ্রাফিক্স", order: 4 },
+  { name: "Reels & Shorts", nameBn: "রিলস ও শর্টস", order: 5 },
+  { name: "Shooting", nameBn: "শুটিং", order: 6 },
+  { name: "AI", nameBn: "এআই", order: 7 }
+];
+function applyCategories(docs){
+  CAT_DOCS = docs || [];
+  if (!CAT_DOCS.length) return; // ডিফল্ট তালিকাই থাকবে
+  CATEGORIES = ["All"].concat(CAT_DOCS.map(function(d){ return d.name; }));
+  CAT_BN = { "All": "সব" };
+  CAT_DOCS.forEach(function(d){ CAT_BN[d.name] = d.nameBn || d.name; });
+  if (typeof state !== "undefined" && state && state.cat && CATEGORIES.indexOf(state.cat) === -1) state.cat = "All";
+  renderChips();
+  renderFooterCats();
+  renderList();
+  if ($("#view-admin").classList.contains("active") && currentUser) renderCatList();
+}
+function onCatSnapshot(snap){
+  var docs = [];
+  snap.forEach(function(doc){
+    var d = doc.data() || {};
+    if (d.name) docs.push({ id: doc.id, name: d.name, nameBn: d.nameBn || d.name, order: (typeof d.order === "number" ? d.order : 999) });
+  });
+  docs.sort(function(a, b){ return a.order - b.order; });
+  if (!docs.length){ seedCategories(); return; }
+  applyCategories(docs);
+}
+function onCatError(err){
+  if (window.console) console.warn("Categories read failed, using built-in list:", err);
+}
+function listenCategories(){
+  if (!db) return;
+  db.collection("categories").onSnapshot(onCatSnapshot, onCatError);
+}
+function seedCategories(){
+  if (!db || !currentUser || currentUser.email !== ADMIN_EMAIL || catsSeeded || seedingCats || CAT_DOCS.length) return;
+  seedingCats = true;
+  db.collection("categories").get().then(function(snap){
+    if (!snap.empty) return;
+    var batch = db.batch();
+    DEFAULT_CATS.forEach(function(c){
+      batch.set(db.collection("categories").doc(), { name: c.name, nameBn: c.nameBn, order: c.order, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    });
+    return batch.commit();
+  }).then(function(){ catsSeeded = true; seedingCats = false; }, function(err){
+    seedingCats = false;
+    if (window.console) console.warn("Category seed failed:", err);
+  });
 }
 
 /* ================== Admin প্যানেল ================== */
@@ -1337,6 +1419,7 @@ function renderAdmin(){
   if (loggedIn){
     document.getElementById("admin-who").textContent = "Signed in as " + currentUser.email;
     renderAdminList();
+    renderCatList();
   }
 }
 function renderAdminList(){
@@ -1364,6 +1447,92 @@ function renderAdminList(){
   $$("[data-del]", box).forEach(function(b){
     b.addEventListener("click", function(){ askDelete(b.getAttribute("data-del")); });
   });
+}
+/* ---------- ক্যাটাগরি ম্যানেজার (Admin) ---------- */
+var editingCatId = null;
+function catById(id){ var f = null; CAT_DOCS.forEach(function(d){ if (d.id === id) f = d; }); return f; }
+function catPostCount(name){ var n = 0; FS_ALL.forEach(function(p){ if (p.category === name) n++; }); return n; }
+function renderCatList(){
+  var box = document.getElementById("cat-list");
+  if (!box) return;
+  if (!CAT_DOCS.length){
+    box.innerHTML = '<div class="admin-empty"><b>ক্যাটাগরি লোড হচ্ছে…</b>Firestore-এ ক্যাটাগরি না থাকলে ডিফল্ট তালিকাটাই চলবে; Admin লগইন থাকলে ডিফল্ট তালিকা নিজে থেকেই সেভ হয়ে যাবে।</div>';
+    return;
+  }
+  box.innerHTML = CAT_DOCS.map(function(d){
+    var n = catPostCount(d.name);
+    if (d.id === editingCatId){
+      return '<div class="admin-item"><div class="ai-main">' +
+        '<div class="form-row"><div class="field"><label>English নাম</label><input type="text" id="cat-edit-name" value="' + esc(d.name) + '" /></div>' +
+        '<div class="field"><label>বাংলা নাম</label><input type="text" id="cat-edit-bn" value="' + esc(d.nameBn) + '" /></div></div>' +
+        '</div><button class="btn btn-primary btn-sm" type="button" id="cat-save-btn">Save</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" id="cat-cancel-btn">Cancel</button></div>';
+    }
+    return '<div class="admin-item">' +
+      '<div class="ai-main">' +
+        '<div class="ai-title">' + esc(d.name) + '</div>' +
+        '<div class="ai-meta">বাংলা: ' + esc(d.nameBn) + ' · ' + n + ' টি পোস্ট</div>' +
+      '</div>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-catedit="' + esc(d.id) + '">Edit</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-catdel="' + esc(d.id) + '">Delete</button>' +
+    '</div>';
+  }).join("");
+  $$("#cat-list [data-catedit]").forEach(function(b){
+    b.addEventListener("click", function(){ editingCatId = b.getAttribute("data-catedit"); renderCatList(); });
+  });
+  $$("#cat-list [data-catdel]").forEach(function(b){
+    b.addEventListener("click", function(){ deleteCategory(b.getAttribute("data-catdel")); });
+  });
+  var sv = document.getElementById("cat-save-btn");
+  if (sv) sv.addEventListener("click", saveCatEdit);
+  var cx = document.getElementById("cat-cancel-btn");
+  if (cx) cx.addEventListener("click", function(){ editingCatId = null; renderCatList(); });
+}
+function addCategory(){
+  var name = document.getElementById("cat-new-name").value.trim();
+  var nameBn = document.getElementById("cat-new-bn").value.trim() || name;
+  if (!name){ showErr("cat-error", "ক্যাটাগরির English নাম দিতে হবে।"); return; }
+  if (CAT_DOCS.some(function(x){ return x.name.toLowerCase() === name.toLowerCase(); })){
+    showErr("cat-error", "“" + name + "” নামে ক্যাটাগরি আগেই আছে।"); return;
+  }
+  showErr("cat-error", "");
+  var maxOrder = 0;
+  CAT_DOCS.forEach(function(d){ if (d.order > maxOrder) maxOrder = d.order; });
+  db.collection("categories").add({ name: name, nameBn: nameBn, order: maxOrder + 1, createdAt: firebase.firestore.FieldValue.serverTimestamp() }).then(function(){
+    document.getElementById("cat-new-name").value = "";
+    document.getElementById("cat-new-bn").value = "";
+    toast("Category added");
+  }, function(err){ showErr("cat-error", "Could not add: " + (err && err.message ? err.message : err)); });
+}
+function saveCatEdit(){
+  var d = catById(editingCatId); if (!d) return;
+  var name = document.getElementById("cat-edit-name").value.trim();
+  var nameBn = document.getElementById("cat-edit-bn").value.trim() || name;
+  if (!name){ showErr("cat-error", "ক্যাটাগরির English নাম দিতে হবে।"); return; }
+  if (CAT_DOCS.some(function(x){ return x.id !== d.id && x.name.toLowerCase() === name.toLowerCase(); })){
+    showErr("cat-error", "“" + name + "” নামে ক্যাটাগরি আগেই আছে।"); return;
+  }
+  showErr("cat-error", "");
+  var oldName = d.name;
+  db.collection("categories").doc(d.id).update({ name: name, nameBn: nameBn }).then(function(){
+    editingCatId = null;
+    if (name !== oldName) movePostsToCategory(oldName, name);
+    toast("Category updated");
+  }, function(err){ showErr("cat-error", "Could not save: " + (err && err.message ? err.message : err)); });
+}
+function movePostsToCategory(oldName, newName){
+  var batch = db.batch(), n = 0;
+  FS_ALL.forEach(function(p){ if (p.category === oldName){ batch.update(db.collection("posts").doc(p.id), { category: newName }); n++; } });
+  if (!n) return;
+  batch.commit().then(function(){ toast(n + " টি পোস্টের ক্যাটাগরি বদলে গেছে"); }, function(err){ showErr("cat-error", "পোস্টের ক্যাটাগরি বদলাতে সমস্যা: " + (err && err.message ? err.message : err)); });
+}
+function deleteCategory(id){
+  var d = catById(id); if (!d) return;
+  var n = catPostCount(d.name);
+  if (n > 0){ showErr("cat-error", "“" + d.name + "” ক্যাটাগরিতে " + n + " টি পোস্ট আছে — ডিলিট করা যাবে না। আগে ওই পোস্টগুলোর ক্যাটাগরি বদলাও।"); return; }
+  if (!window.confirm("“" + d.name + "” ক্যাটাগরিটা ডিলিট করবে?")) return;
+  showErr("cat-error", "");
+  db.collection("categories").doc(id).delete().then(function(){ toast("Category deleted"); }, function(err){ showErr("cat-error", "Could not delete: " + (err && err.message ? err.message : err)); });
 }
 function fillCategoryOptions(selected){
   var sel = document.getElementById("f-category");
@@ -1503,6 +1672,7 @@ function initFirebase(){
     return;
   }
   db.collection("posts").onSnapshot(onFsSnapshot, onFsError);
+  listenCategories();
   auth.onAuthStateChanged(function(user){
     if (user && user.email !== ADMIN_EMAIL){
       auth.signOut();
@@ -1512,6 +1682,7 @@ function initFirebase(){
       currentUser = user || null;
     }
     updateAdminVisibility();
+    if (user && user.email === ADMIN_EMAIL) seedCategories();
     if ($("#view-admin").classList.contains("active")) renderAdmin();
   });
   /* লগইন ফর্ম */
@@ -1538,6 +1709,7 @@ function initFirebase(){
     if (auth) auth.signOut();
   });
   document.getElementById("btn-new-post").addEventListener("click", function(){ openEditor(null); });
+  document.getElementById("cat-add-btn").addEventListener("click", addCategory);
   document.getElementById("editor").addEventListener("submit", savePost);
   document.getElementById("editor-cancel").addEventListener("click", closeEditor);
   document.getElementById("f-slug").addEventListener("input", function(){ slugTouched = true; });
@@ -1552,7 +1724,7 @@ function initFirebase(){
   document.getElementById("delete-confirm").addEventListener("click", doDelete);
 }
 
-var CATEGORIES = ["All", "Editing Tips", "Color Grading", "Thumbnails & SEO", "Motion Graphics", "Reels & Shorts", "Shooting", "এআই"];
+var CATEGORIES = ["All", "Editing Tips", "Color Grading", "Thumbnails & SEO", "Motion Graphics", "Reels & Shorts", "Shooting", "AI"];
 
 /* ================== হেল্পার ================== */
 function $(s, r){ return (r||document).querySelector(s); }
@@ -1601,7 +1773,7 @@ var CAT_BN = {
   "Motion Graphics": "মোশন গ্রাফিক্স",
   "Reels & Shorts": "রিলস ও শর্টস",
   "Shooting": "শুটিং",
-  "এআই": "এআই"
+  "AI": "এআই"
 };
 
 var UI = {

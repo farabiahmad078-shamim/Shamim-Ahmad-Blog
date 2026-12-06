@@ -1,6 +1,14 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
+<!-- Google tag (gtag.js) — Google Analytics 4, Shamim Ahmad Blog (G-S4Z5TZKR64) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-S4Z5TZKR64"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-S4Z5TZKR64', { 'send_page_view': false });
+</script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark light" />
@@ -2520,6 +2528,7 @@ function observeReveals(){
 }
 
 /* ================== রাউটার ================== */
+var gaLastPath = "";
 function route(){
   var hash = location.hash || "#/";
   var isAdmin = hash === "#/admin";
@@ -2559,6 +2568,11 @@ function route(){
     }
   }
   if (!isPost) observeReveals();
+  /* GA4 page view — hash-routed SPA: manual per route, admin excluded, same path counted once */
+  if (window.gtag && !isAdmin){
+    var gaPath = location.pathname + location.hash;
+    if (gaPath !== gaLastPath){ gaLastPath = gaPath; gtag('event', 'page_view', { page_path: gaPath, page_title: document.title }); }
+  }
 }
 window.addEventListener("hashchange", route);
 

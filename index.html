@@ -565,7 +565,7 @@ footer.site ul a:hover svg{color:var(--accent)}
 .admin-empty{border:1.5px dashed var(--line-strong); border-radius:var(--radius); background:var(--surface); padding:34px 22px; text-align:center; color:var(--muted)}
 .admin-empty b{color:var(--ink); display:block; font-size:18px; margin-bottom:6px}
 .modal{position:fixed; inset:0; z-index:90; background:rgba(3,5,16,.72); display:grid; place-items:center; padding:20px}
-.modal[hidden]{display:none}
+[hidden]{display:none !important} .modal[hidden]{display:none}
 .modal-card{background:var(--surface); border:1px solid var(--line-strong); border-radius:18px; padding:28px; max-width:440px; width:100%; box-shadow:var(--shadow-lg)}
 .modal-card h3{margin:0 0 8px; font-size:20px}
 .modal-card p{margin:0 0 20px; color:var(--ink-2)}
@@ -1519,7 +1519,7 @@ function seedCategories(){
 }
 
 /* ================== Admin প্যানেল ================== */
-var editingId = null, slugTouched = false, pendingDeleteId = null;
+var editingId = null, slugTouched = false, pendingDeleteId = null, pendingCommentDeleteId = null;
 
 function showErr(id, msg){
   var el = document.getElementById(id);
@@ -1644,12 +1644,11 @@ function renderAdminComments(){
         '<div class="ai-main"><div class="ai-title">' + esc(c.name || "অতিথি") + ' <span style="color:var(--muted); font-weight:400">— ' + esc(p ? (p.title || p.titleEn || p.slug) : c.postSlug) + '</span></div>' +
         '<div class="ai-meta">' + esc(bnDateOf(d)) + '</div>' +
         '<div style="margin-top:4px; line-height:1.6">' + esc(c.text) + '</div></div>' +
-        '<button class="btn btn-ghost btn-sm" type="button" data-cdel="' + esc(c.id) + '">Delete</button></div>';
+        '<button class="btn btn-ghost btn-sm" type="button" data-cdel="' + esc(c.id) + '" data-clabel="' + esc((c.text || "").slice(0, 80)) + '">Delete</button></div>';
     }).join("");
     $$("[data-cdel]", box).forEach(function(b){
       b.addEventListener("click", function(){
-        if (!confirm("এই মন্তব্যটা মুছবেন?")) return;
-        db.collection("comments").doc(b.getAttribute("data-cdel")).delete().then(function(){ toast("মন্তব্য মুছে গেছে"); }, function(err){ showErr("comments-error", "মুছতে সমস্যা: " + (err && err.message ? err.message : err)); });
+        askCommentDelete(b.getAttribute("data-cdel"), b.getAttribute("data-clabel") || "মন্তব্য");
       });
     });
   }, function(err){ showErr("comments-error", "মন্তব্য লোড করা যায়নি: " + (err && err.message ? err.message : err)); });
@@ -1839,8 +1838,25 @@ function askDelete(id){
   document.getElementById("delete-title").textContent = "“" + (p.title || p.titleEn || p.slug) + "” — this cannot be undone.";
   document.getElementById("delete-modal").hidden = false;
 }
+function askCommentDelete(id, label){
+  pendingCommentDeleteId = id;
+  document.getElementById("delete-title").textContent = "\u201c" + (label || "মন্তব্য") + "\u201d — এই মন্তব্যটা মুছবেন? এটা আর ফেরত আসবে না।";
+  document.getElementById("delete-modal").hidden = false;
+}
 function doDelete(){
-  if (!db || !pendingDeleteId) return;
+  if (!db) return;
+  if (pendingCommentDeleteId){
+    var cid = pendingCommentDeleteId;
+    pendingCommentDeleteId = null;
+    document.getElementById("delete-modal").hidden = true;
+    db.collection("comments").doc(cid).delete().then(function(){
+      toast("মন্তব্য মুছে গেছে");
+    }, function(err){
+      toast("মুছতে সমস্যা: " + (err && err.message ? err.message : err));
+    });
+    return;
+  }
+  if (!pendingDeleteId) return;
   var id = pendingDeleteId;
   pendingDeleteId = null;
   document.getElementById("delete-modal").hidden = true;
@@ -1935,6 +1951,7 @@ function initFirebase(){
   document.getElementById("f-category").addEventListener("change", updateCoverPreview);
   document.getElementById("delete-cancel").addEventListener("click", function(){
     pendingDeleteId = null;
+    pendingCommentDeleteId = null;
     document.getElementById("delete-modal").hidden = true;
   });
   document.getElementById("delete-confirm").addEventListener("click", doDelete);

@@ -74,18 +74,14 @@ header.site{
   border-bottom:1px solid var(--line);
   transition:box-shadow .35s ease;
 }
-header.site.scrolled{box-shadow:0 12px 32px rgba(0,0,0,.30)}
+header.site.scrolled{box-shadow:0 12px 32px rgba(0,0,0,.30)} header.site::after{content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:linear-gradient(90deg,#7357ff,#d01471 55%,#f5c518); opacity:.9}
 :root[data-theme="light"] header.site.scrolled{box-shadow:0 12px 32px rgba(43,16,101,.12)}
-.header-in{max-width:1160px; margin:0 auto; padding:10px 20px; display:flex; align-items:center; gap:18px}
-.brand{display:flex; align-items:center; gap:12px; color:var(--ink); min-height:44px}
+.header-in{max-width:1160px; margin:0 auto; padding:14px 20px; display:flex; align-items:center; gap:18px}
+.brand{display:flex; align-items:center; gap:14px; color:var(--ink); min-height:56px}
 .brand:hover{text-decoration:none}
-.brand-logo{
-  flex:none; background:#0a0e24; border:1px solid var(--line);
-  border-radius:12px; padding:6px 10px; line-height:0;
-}
-.brand-logo img{height:34px; width:auto}
-.brand-name{font-weight:700; font-size:19px; line-height:1.15; letter-spacing:.01em}
-.brand-sub{font-size:12.5px; color:var(--muted); line-height:1.2}
+.brand-logo{flex:none; line-height:0; background:transparent; border:0; padding:0} .brand-logo img{height:46px; width:auto}
+.brand-name{font-weight:700; font-size:21px; line-height:1.15; letter-spacing:.01em}
+.brand-sub{font-size:13px; color:var(--muted); line-height:1.2}
 nav.main{margin-left:auto; display:flex; align-items:center; gap:4px; flex-wrap:wrap}
 nav.main a{
   position:relative;
@@ -114,7 +110,7 @@ nav.main a.cta:hover{background:var(--accent-btn); color:#fff; filter:brightness
 :root[data-theme="light"] .theme-btn .ic-moon{display:none}
 :root[data-theme="light"] .theme-btn{color:var(--accent-deep)}
 /* লাইট থিমে লোগোর পেছনের গাঢ় বাক্স থাকবে না; সাদা অক্ষরগুলো যাতে পড়া যায়, PNG-টা উল্টে গাঢ় করা হয় (লাল/কমলা/নীল রং ঠিক থাকে) */
-[data-theme="light"] .brand-logo, [data-theme="light"] .login-logo{background:transparent; border-color:transparent}
+[data-theme="light"] .login-logo{background:transparent; border-color:transparent}
 [data-theme="light"] .brand-logo img, [data-theme="light"] .login-logo img{filter:invert(1) hue-rotate(180deg)}
 
 /* ---------- language toggle ---------- */
@@ -606,7 +602,7 @@ footer.site ul a:hover svg{color:var(--accent)}
   nav.main{order:4; width:100%; margin-left:0; justify-content:flex-start}
   .brand-sub{display:none}
   .brand-name{font-size:16.5px; white-space:nowrap}
-  .brand-logo img{height:28px}
+  .brand-logo img{height:36px}
   nav.main a{padding:9px 8px; font-size:14.5px}
   nav.main a.hide-m{display:none}
   .wrap{padding:0 14px}

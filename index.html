@@ -310,6 +310,23 @@ html[data-lang="en"] .post-body{line-height:1.8}
 .post-body ul{margin:0 0 20px; padding-left:22px}
 .post-body li{margin-bottom:8px}
 .post-body li::marker{color:var(--accent)}
+/* ---------- ভিজ্যুয়াল ব্লক: সারমর্মের বাক্স, বিভাজক, নম্বর-কার্ড ---------- */
+.post-callout{margin:0 0 24px; background:var(--accent-soft); border:1px solid var(--line-strong); border-left:4px solid var(--accent); border-radius:14px; padding:18px 20px}
+.post-callout .pc-label{display:block; font-size:13px; font-weight:800; letter-spacing:.04em; color:var(--accent-deep); margin-bottom:6px}
+.post-callout p{margin:0; font-size:17.5px; color:var(--ink)}
+.post-divider{border:0; border-top:1px solid var(--line-strong); margin:36px 0}
+.post-card{display:flex; gap:16px; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:22px; margin:0 0 18px; box-shadow:0 2px 10px rgba(76,29,149,.05)}
+.post-card .pc-num{flex:none; width:44px; height:44px; border-radius:12px; display:grid; place-items:center; background:var(--accent); color:#fff; font-family:var(--font-display); font-size:22px; line-height:1}
+.post-card .pc-main{flex:1; min-width:0}
+.post-card h4{margin:0 0 8px; font-size:20px; line-height:1.5; font-family:var(--font-title); font-weight:700; color:var(--ink)}
+.post-card p{margin:0 0 10px; color:var(--ink-2)}
+.post-card p:last-child{margin-bottom:0}
+.post-card ul{margin:0 0 10px; padding-left:22px}
+.post-card ul:last-child{margin-bottom:0}
+.post-card li{margin-bottom:6px; color:var(--ink-2)}
+.post-card li::marker{color:var(--accent)}
+.post-card .pc-ex{margin:0; background:var(--surface-2); border-radius:10px; padding:10px 14px; color:var(--ink)}
+@media (max-width:620px){ .post-card{padding:18px; gap:12px} .post-card .pc-num{width:38px; height:38px; font-size:19px} }
 .share-box{
   margin:36px 0 0; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
   padding:22px; display:flex; gap:16px; align-items:center; flex-wrap:wrap;
@@ -767,7 +784,7 @@ footer.site ul a:hover svg{color:var(--accent)}
               <textarea id="f-excerptEn"></textarea>
             </div>
             <div class="field">
-              <label for="f-body">মূল লেখা (বাংলা) <span class="hint">— blank line = new paragraph · a line starting with “## ” = heading · lines starting with “- ” = bullet list</span></label>
+              <label for="f-body">মূল লেখা (বাংলা) <span class="hint">— blank line = new paragraph · “## ” = heading · “- ” = bullet list · “&gt; ” = summary box · “:::card” = number card · “---” = divider</span></label>
               <textarea class="tall" id="f-body"></textarea>
             </div>
             <div class="field">
@@ -1241,7 +1258,11 @@ function isoDateOf(d){ return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "
 function enDateOf(d){ return MONTHS_EN[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear(); }
 function bnDateOf(d){ return bnDigits(d.getDate()) + " " + MONTHS_BN[d.getMonth()] + " " + bnDigits(d.getFullYear()); }
 function blocksText(blocks){
-  return (blocks || []).map(function(b){ return b.t === "ul" ? (b.x || []).join(" ") : (b.x || ""); }).join(" ");
+  return (blocks || []).map(function(b){
+    if (b.t === "ul") return (b.x || []).join(" ");
+    if (b.t === "card") return [b.title, b.x, (b.items || []).join(" "), b.ex].join(" ");
+    return (b.x || "");
+  }).join(" ");
 }
 function readLabelOf(blocks, bn){
   var words = blocksText(blocks).split(/\s+/).filter(Boolean).length;
@@ -1256,13 +1277,43 @@ function bodyToBlocks(body){
     return body.map(function(b){
       if (typeof b === "string") return { t: "p", x: b };
       if (b && b.t === "ul") return { t: "ul", x: (b.x || []).map(function(li){ return String(li); }) };
+      if (b && b.t === "call") return { t: "call", label: String(b.label || "এক লাইনে উত্তর"), x: String(b.x || "") };
+      if (b && b.t === "div") return { t: "div" };
+      if (b && b.t === "card") return { t: "card", title: String(b.title || ""), x: String(b.x || ""), items: (b.items || []).map(function(li){ return String(li); }), ex: String(b.ex || "") };
       return { t: (b && b.t === "h") ? "h" : "p", x: String((b && b.x) || "") };
-    }).filter(function(b){ return b.t === "ul" ? b.x.length > 0 : b.x.trim().length > 0; });
+    }).filter(function(b){
+      if (b.t === "div") return true;
+      if (b.t === "ul") return b.x.length > 0;
+      if (b.t === "card") return !!(b.title || b.x || (b.items || []).length || b.ex);
+      return (b.x || "").trim().length > 0;
+    });
   }
   var out = [];
   String(body).replace(/\r\n/g, "\n").split(/\n\s*\n/).forEach(function(chunk){
     var lines = chunk.split("\n").map(function(l){ return l.trim(); }).filter(Boolean);
     if (!lines.length) return;
+    if (lines.length === 1 && lines[0] === "---"){ out.push({ t: "div" }); return; }
+    if (lines[0].indexOf("> ") === 0){
+      var ctxt = lines.map(function(l){ return l.replace(/^> ?/, ""); }).join(" ");
+      var clabel = "এক লাইনে উত্তর";
+      var lm = ctxt.match(/^\[([^\]]+)\]\s*/);
+      if (lm){ clabel = lm[1]; ctxt = ctxt.slice(lm[0].length); }
+      out.push({ t: "call", label: clabel, x: ctxt });
+      return;
+    }
+    if (lines[0].indexOf(":::card") === 0){
+      var ctitle = lines[0].slice(7).trim();
+      var cbody = [], citems = [], cex = "";
+      for (var ci = 1; ci < lines.length; ci++){
+        var cl = lines[ci];
+        if (cl === ":::") break;
+        if (cl.indexOf("- ") === 0){ citems.push(cl.slice(2)); continue; }
+        if (cl.indexOf("উদাহরণ:") === 0){ cex = cl.slice("উদাহরণ:".length).trim(); continue; }
+        cbody.push(cl);
+      }
+      out.push({ t: "card", title: ctitle, x: cbody.join(" "), items: citems, ex: cex });
+      return;
+    }
     var isList = lines.every(function(l){ return l.indexOf("- ") === 0; });
     if (isList){ out.push({ t: "ul", x: lines.map(function(l){ return l.slice(2); }) }); return; }
     if (lines.length === 1 && /^#{1,3}\s/.test(lines[0])){ out.push({ t: "h", x: lines[0].replace(/^#{1,3}\s+/, "") }); return; }
@@ -1274,6 +1325,15 @@ function blocksToText(blocks){
   return (blocks || []).map(function(b){
     if (b.t === "h") return "## " + b.x;
     if (b.t === "ul") return b.x.map(function(li){ return "- " + li; }).join("\n");
+    if (b.t === "call") return "> [" + (b.label || "এক লাইনে উত্তর") + "] " + b.x;
+    if (b.t === "div") return "---";
+    if (b.t === "card"){
+      var cout = ":::card " + (b.title || "");
+      if (b.x) cout += "\n" + b.x;
+      (b.items || []).forEach(function(li){ cout += "\n- " + li; });
+      if (b.ex) cout += "\nউদাহরণ: " + b.ex;
+      return cout + "\n:::";
+    }
     return b.x;
   }).join("\n\n");
 }
@@ -2035,9 +2095,21 @@ function renderList(){
 
 /* ================== পোস্ট ভিউ ================== */
 function bodyHTML(blocks){
+  var cardNo = 0;
   return blocks.map(function(b){
     if (b.t === "h") return "<h3>" + esc(b.x) + "</h3>";
     if (b.t === "ul") return "<ul>" + b.x.map(function(li){ return "<li>" + esc(li) + "</li>"; }).join("") + "</ul>";
+    if (b.t === "call") return '<aside class="post-callout"><span class="pc-label">' + esc(b.label || "এক লাইনে উত্তর") + '</span><p>' + esc(b.x) + '</p></aside>';
+    if (b.t === "div") return '<hr class="post-divider" />';
+    if (b.t === "card"){
+      cardNo++;
+      return '<div class="post-card"><span class="pc-num">' + esc(bnDigits(cardNo)) + '</span><div class="pc-main">' +
+        (b.title ? "<h4>" + esc(b.title) + "</h4>" : "") +
+        (b.x ? "<p>" + esc(b.x) + "</p>" : "") +
+        (b.items && b.items.length ? "<ul>" + b.items.map(function(li){ return "<li>" + esc(li) + "</li>"; }).join("") + "</ul>" : "") +
+        (b.ex ? '<p class="pc-ex"><b>উদাহরণ:</b> ' + esc(b.ex) + "</p>" : "") +
+        "</div></div>";
+    }
     return "<p>" + esc(b.x) + "</p>";
   }).join("");
 }

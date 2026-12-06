@@ -196,6 +196,10 @@ html[data-lang="en"] .post-body{line-height:1.8}
 }
 .chip:hover{border-color:var(--accent); color:var(--accent-deep)}
 .chip.on{background:var(--accent-btn); border-color:var(--accent-btn); color:#fff}
+.chip-extra{display:none}
+#chips.expanded .chip-extra{display:inline-flex}
+.chip-extra.on{display:inline-flex}
+.chip-more{border-style:dashed}
 .result-count{font-size:14.5px; color:var(--muted)}
 
 /* ---------- featured ---------- */
@@ -2018,6 +2022,7 @@ var UI = {
     heroIntro: "<b>Shamim Ahmad's Blog</b> — practical lessons from my everyday work in video editing, color grading, thumbnails, motion graphics and shooting, written in simple Bangla.",
     searchPh: "Search posts…", searchAria: "Search posts",
     postsTitle: "All Posts", chipsAria: "Filter posts by topic",
+    moreCats: "More ({n}) \u25be", lessCats: "Show less \u25b4",
     readFull: "Read Full Post",
     copyAria: "Copy the link to this post", copyTitle: "Copy link",
     latest: "Latest Post",
@@ -2059,6 +2064,7 @@ var UI = {
     heroIntro: "<b>শামীম আহমাদের ব্লগ</b> — ভিডিও এডিটিং, কালার গ্রেডিং, থাম্বনেইল, মোশন গ্রাফিক্স আর শুটিং নিয়ে আমার প্রতিদিনের কাজ থেকে শেখা বাস্তব পাঠ, সহজ বাংলায় লেখা।",
     searchPh: "লেখা খুঁজুন…", searchAria: "লেখা খুঁজুন",
     postsTitle: "সব লেখা", chipsAria: "বিষয় অনুযায়ী লেখা ছাঁকুন",
+    moreCats: "আরও {n}টি \u25be", lessCats: "কম দেখান \u25b4",
     readFull: "পুরো লেখা পড়ুন",
     copyAria: "এই লেখার লিংক কপি করুন", copyTitle: "লিংক কপি করুন",
     latest: "সর্বশেষ লেখা",
@@ -2242,13 +2248,29 @@ function suggestHTML(p, isNext){
 /* ================== হোম: ফিল্টার ও সার্চ ================== */
 var state = { cat: "All", q: "" };
 
+var chipsExpanded = false;
+function bnD(n){ return String(n).replace(/[0-9]/g, function(d){ return "০১২৩৪৫৬৭৮৯".charAt(+d); }); }
 function renderChips(){
-  $("#chips").innerHTML = CATEGORIES.map(function(c){
-    return '<button type="button" class="chip' + (state.cat===c ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(catLabel(c)) + '</button>';
+  var u = ui();
+  var MAX_SHOW = 7; // "All" + 6 categories
+  var hidden = Math.max(0, CATEGORIES.length - MAX_SHOW);
+  var html = CATEGORIES.map(function(c, i){
+    var extra = (i >= MAX_SHOW && c !== state.cat) ? " chip-extra" : "";
+    return '<button type="button" class="chip' + (state.cat===c ? ' on' : '') + extra + '" data-cat="' + esc(c) + '">' + esc(catLabel(c)) + '</button>';
   }).join("");
+  if (hidden > 0){
+    var n = lang === "bn" ? bnD(hidden) : hidden;
+    var label = chipsExpanded ? u.lessCats : u.moreCats.replace("{n}", n);
+    html += '<button type="button" class="chip chip-more" id="chips-more">' + esc(label) + '</button>';
+  }
+  $("#chips").innerHTML = html;
+  $("#chips").classList.toggle("expanded", chipsExpanded);
   $$("#chips .chip").forEach(function(b){
+    if (b.id === "chips-more") return;
     b.addEventListener("click", function(){ state.cat = b.getAttribute("data-cat"); renderList(); });
   });
+  var more = $("#chips-more");
+  if (more) more.addEventListener("click", function(){ chipsExpanded = !chipsExpanded; renderChips(); });
 }
 function matches(p){
   var okCat = state.cat === "All" || p.category === state.cat;

@@ -1364,7 +1364,22 @@ function bodyToBlocks(body){
     });
   }
   var out = [];
-  String(body).replace(/\r\n/g, "\n").split(/\n\s*\n/).forEach(function(chunk){
+  /* কার্ডের ভেতরের ফাঁকা লাইনেও কার্ড ভাঙবে না — :::card থেকে ::: পর্যন্ত একটাই চাংক */
+  var rawLines = String(body).replace(/\r\n/g, "\n").split("\n");
+  var chunks = [], cur = [], inCard = false;
+  rawLines.forEach(function(l){
+    var t = l.trim();
+    if (inCard){
+      if (t) cur.push(l);
+      if (t === ":::"){ chunks.push(cur.join("\n")); cur = []; inCard = false; }
+      return;
+    }
+    if (t.indexOf(":::card") === 0){ if (cur.length) chunks.push(cur.join("\n")); cur = [l]; inCard = true; return; }
+    if (!t){ if (cur.length){ chunks.push(cur.join("\n")); cur = []; } return; }
+    cur.push(l);
+  });
+  if (cur.length) chunks.push(cur.join("\n"));
+  chunks.forEach(function(chunk){
     var lines = chunk.split("\n").map(function(l){ return l.trim(); }).filter(Boolean);
     if (!lines.length) return;
     if (lines.length === 1 && lines[0] === "---"){ out.push({ t: "div" }); return; }

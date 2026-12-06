@@ -2102,7 +2102,7 @@ function renderList(){
 function bodyHTML(blocks){
   var cardNo = 0;
   return blocks.map(function(b){
-    if (b.t === "h") return "<h3>" + esc(b.x) + "</h3>";
+    if (b.t === "h"){ cardNo = 0; return "<h3>" + esc(b.x) + "</h3>"; }
     if (b.t === "ul") return "<ul>" + b.x.map(function(li){ return "<li>" + esc(li) + "</li>"; }).join("") + "</ul>";
     if (b.t === "call") return '<aside class="post-callout"><span class="pc-label">' + esc(b.label || "এক লাইনে উত্তর") + '</span><p>' + esc(b.x) + '</p></aside>';
     if (b.t === "div") return '<hr class="post-divider" />';

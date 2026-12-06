@@ -2568,9 +2568,10 @@ function route(){
     }
   }
   if (!isPost) observeReveals();
-  /* GA4 page view — hash-routed SPA: manual per route, admin excluded, same path counted once */
+  /* GA4 page view — hash-routed SPA: manual per route, admin excluded, same path counted once.
+     Clean virtual path (no #) — GA4 strips hash fragments from page_path, so /#/post/x would only ever show as "/" */
   if (window.gtag && !isAdmin){
-    var gaPath = location.pathname + location.hash;
+    var gaPath = location.pathname + (currentSlug ? "/post/" + currentSlug : (location.hash === "#about" ? "/about" : "/"));
     if (gaPath !== gaLastPath){ gaLastPath = gaPath; gtag('event', 'page_view', { page_path: gaPath, page_title: document.title }); }
   }
 }

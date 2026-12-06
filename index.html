@@ -309,6 +309,7 @@ html[data-lang="en"] .post-body{line-height:1.8}
 .post-cover img{width:100%; aspect-ratio:16/8.6; object-fit:cover}
 .post-body{font-size:18px; line-height:1.85; color:var(--ink-2)}
 .post-body p{margin:0 0 20px}
+.post-loading{font-size:18px; color:var(--ink-2); margin:48px 0; text-align:center}
 .post-body p, .post-body li{font-family:var(--font-post)}
 .post-body p:first-of-type{font-size:19.5px; color:var(--ink)}
 .post-body h3{font-family:var(--font-title); font-weight:400; font-size:25px; color:var(--ink); margin:34px 0 12px; line-height:1.5}
@@ -1246,7 +1247,7 @@ var FIREBASE_CONFIG = {
   messagingSenderId: "718380087148",
   appId: "1:718380087148:web:71cddf83ad2f463a6ea549"
 };
-var db = null, auth = null, fsLoaded = false, FS_ALL = [], currentUser = null;
+var db = null, auth = null, fsLoaded = false, fsOk = false, FS_ALL = [], currentUser = null;
 
 /* ---------- তারিখ / পড়ার সময় হেল্পার ---------- */
 var MONTHS_EN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -1378,7 +1379,7 @@ function fsToPost(id, d){
 }
 
 function onFsSnapshot(snap){
-  fsLoaded = true;
+  fsLoaded = true; fsOk = true;
   var all = [];
   snap.forEach(function(doc){ all.push(fsToPost(doc.id, doc.data())); });
   all.sort(function(a, b){ return b.createdMs - a.createdMs; });
@@ -1798,7 +1799,7 @@ function $(s, r){ return (r||document).querySelector(s); }
 function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function postLink(slug){ return "#/post/" + slug; }
-function linkText(slug){ return "/post/" + slug; }
+function linkText(slug){ return location.origin + location.pathname + "#/post/" + slug; }
 
 var toastTimer = null;
 function toast(msg){
@@ -2220,13 +2221,16 @@ function route(){
     renderAdmin();
   } else if (isPost){
     if (!renderPost(currentSlug)){
-      if (fsLoaded){
+      if (fsOk){
         location.hash = "#/";
       } else {
-        /* Firestore এখনো লোড হয়নি — লেখাটা সেখানে থাকতে পারে;
-           ডেটা এলেই স্ন্যাপশট হ্যান্ডলার আবার রাউট চালাবে */
-        $("#view-post").classList.remove("active");
-        $("#view-home").classList.add("active");
+        /* Firestore থেকে ডেটা এখনো আসেনি, বা আসতে পারেনি — লেখাটা সেখানে
+           থাকতে পারে; ডেটা এলেই স্ন্যাপশট হ্যান্ডলার আবার রাউট চালাবে।
+           হ্যাশটা মুছব না, যাতে রিলোড করলেই একই পোস্টের লিংক আবার চেষ্টা করা যায়। */
+        $("#view-post").classList.add("active");
+        $("#view-home").classList.remove("active");
+        $("#post-wrap").innerHTML = '<a class="back-link" href="#/">' + esc(ui().back) + '</a>' +
+          '<p class="post-loading">' + (fsLoaded ? "লেখাটা লোড করা যায়নি — ইন্টারনেট সংযোগ দেখে পেজটা আবার লোড করুন।" : "লেখাটা লোড হচ্ছে…") + "</p>";
       }
     }
   } else {

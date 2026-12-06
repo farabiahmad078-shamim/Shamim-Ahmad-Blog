@@ -1,0 +1,1 @@
+{"rewrites":[{"destination":"/api/og?slug=:slug","source":"/post/:slug"}]}

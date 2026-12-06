@@ -512,6 +512,13 @@ footer.site ul a:hover svg{color:var(--accent)}
 .admin-item .ai-main{flex:1 1 220px; min-width:0}
 .admin-item .ai-title{font-weight:700; font-size:16.5px; line-height:1.4}
 .admin-item .ai-meta{font-size:13.5px; color:var(--muted)}
+.order-hint{font-size:13.5px; color:var(--muted); margin-bottom:2px}
+.ai-drag{cursor:grab; color:var(--muted); font-size:20px; line-height:1; flex:none}
+.ai-drag:active{cursor:grabbing}
+.ai-order{display:flex; flex-direction:column; gap:4px; flex:none}
+.ai-order .btn{padding:2px 8px; min-height:0; line-height:1.2}
+.admin-item.dragging{opacity:.45}
+.admin-item.drop-before{box-shadow:0 -3px 0 var(--accent)}
 .badge{font-size:12px; font-weight:700; letter-spacing:.05em; padding:4px 11px; border-radius:999px; flex:none}
 .badge-pub{color:#4ade80; background:rgba(34,197,94,.14); border:1px solid rgba(34,197,94,.4)}
 .badge-draft{color:var(--gold); background:rgba(245,185,66,.12); border:1px solid rgba(245,185,66,.45)}
@@ -1374,15 +1381,26 @@ function fsToPost(id, d){
     bodyEn: bodyEnBlocks.length ? bodyEnBlocks : null,
     _rawBody: typeof d.body === "string" ? d.body : blocksToText(bodyBlocks),
     _rawBodyEn: typeof d.bodyEn === "string" ? d.bodyEn : blocksToText(bodyEnBlocks),
-    createdMs: created.getTime()
+    createdMs: created.getTime(),
+    order: (typeof d.order === "number" ? d.order : null)
   };
 }
 
+/* ---------- পোস্টের ক্রম ---------- নতুন পোস্ট (order নেই) সবার উপরে,
+   তারপর Admin-এ সাজানো ক্রম (order ১, ২, ৩…), তারপর তারিখ অনুযায়ী। */
+function sortPosts(arr){
+  arr.sort(function(a, b){
+    var ao = (a.order == null ? -1 : a.order), bo = (b.order == null ? -1 : b.order);
+    if (ao !== bo) return ao - bo;
+    return b.createdMs - a.createdMs;
+  });
+  return arr;
+}
 function onFsSnapshot(snap){
   fsLoaded = true; fsOk = true;
   var all = [];
   snap.forEach(function(doc){ all.push(fsToPost(doc.id, doc.data())); });
-  all.sort(function(a, b){ return b.createdMs - a.createdMs; });
+  sortPosts(all);
   FS_ALL = all;
   var pub = all.filter(function(p){ return p.status !== "draft"; });
   POSTS = pub.length ? pub : SAMPLE_POSTS;
@@ -1497,14 +1515,16 @@ function renderAdminList(){
     box.innerHTML = '<div class="admin-empty"><b>No posts in Firestore yet</b>The blog is showing the sample posts for now. Click “+ New Post” to write the first real post — once published, it will replace the samples on the blog.</div>';
     return;
   }
-  box.innerHTML = FS_ALL.map(function(p){
-    return '<div class="admin-item">' +
+  box.innerHTML = '<div class="order-hint">↕ পোস্টের ক্রম বদলাতে টেনে সাজান, বা ↑ ↓ চাপুন — ফিডে সাথে সাথে বদলে যাবে।</div>' + FS_ALL.map(function(p){
+    return '<div class="admin-item" draggable="true" data-id="' + esc(p.id) + '">' +
+      '<span class="ai-drag" title="টেনে ক্রম বদলান">⠿</span>' +
       '<img class="ai-thumb" src="' + esc(p.cover) + '" alt="" />' +
       '<div class="ai-main">' +
         '<div class="ai-title">' + esc(p.title || p.titleEn || "(Untitled)") + '</div>' +
         '<div class="ai-meta">' + esc(p.dateLabel) + ' · ' + esc(catLabel(p.category)) + ' · /post/' + esc(p.slug) + (p.tags ? ' · ' + esc(p.tags) : '') + '</div>' +
       '</div>' +
       '<span class="badge ' + (p.status === "draft" ? "badge-draft" : "badge-pub") + '">' + (p.status === "draft" ? "DRAFT" : "PUBLISHED") + '</span>' +
+      '<span class="ai-order"><button class="btn btn-ghost btn-sm" type="button" data-up="' + esc(p.id) + '" title="এক ধাপ উপরে">↑</button><button class="btn btn-ghost btn-sm" type="button" data-down="' + esc(p.id) + '" title="এক ধাপ নিচে">↓</button></span>' +
       '<button class="btn btn-ghost btn-sm" type="button" data-edit="' + esc(p.id) + '">Edit</button>' +
       '<button class="btn btn-ghost btn-sm" type="button" data-del="' + esc(p.id) + '">Delete</button>' +
     '</div>';
@@ -1515,6 +1535,52 @@ function renderAdminList(){
   $$("[data-del]", box).forEach(function(b){
     b.addEventListener("click", function(){ askDelete(b.getAttribute("data-del")); });
   });
+  $$("[data-up]", box).forEach(function(b){
+    b.addEventListener("click", function(){ movePost(b.getAttribute("data-up"), -1); });
+  });
+  $$("[data-down]", box).forEach(function(b){
+    b.addEventListener("click", function(){ movePost(b.getAttribute("data-down"), 1); });
+  });
+  $$(".admin-item", box).forEach(function(el){
+    el.addEventListener("dragstart", function(e){ e.dataTransfer.setData("text/plain", el.getAttribute("data-id")); el.classList.add("dragging"); });
+    el.addEventListener("dragend", function(){ $$(".admin-item", box).forEach(function(x){ x.classList.remove("dragging"); x.classList.remove("drop-before"); }); });
+    el.addEventListener("dragover", function(e){ e.preventDefault(); el.classList.add("drop-before"); });
+    el.addEventListener("dragleave", function(){ el.classList.remove("drop-before"); });
+    el.addEventListener("drop", function(e){ e.preventDefault(); dropPostBefore(e.dataTransfer.getData("text/plain"), el.getAttribute("data-id")); });
+  });
+}
+/* ---------- পোস্টের ক্রম বদলানো (Admin) ---------- */
+function saveOrder(){
+  if (!db) return;
+  var batch = db.batch();
+  FS_ALL.forEach(function(p, i){
+    p.order = i + 1;
+    batch.update(db.collection("posts").doc(p.id), { order: i + 1 });
+  });
+  batch.commit().then(function(){
+    toast("ক্রম সেভ হয়েছে — ফিডে সাথে সাথে বদলে গেছে");
+  }, function(err){
+    toast("ক্রম সেভ করা যায়নি: " + (err && err.message ? err.message : err));
+  });
+}
+function movePost(id, dir){
+  var idx = -1;
+  FS_ALL.forEach(function(p, i){ if (p.id === id) idx = i; });
+  var j = idx + dir;
+  if (idx < 0 || j < 0 || j >= FS_ALL.length) return;
+  var tmp = FS_ALL[idx]; FS_ALL[idx] = FS_ALL[j]; FS_ALL[j] = tmp;
+  renderAdminList();
+  saveOrder();
+}
+function dropPostBefore(dragId, targetId){
+  if (dragId === targetId) return;
+  var drag = null, target = null;
+  FS_ALL.forEach(function(p){ if (p.id === dragId) drag = p; if (p.id === targetId) target = p; });
+  if (!drag || !target) return;
+  FS_ALL.splice(FS_ALL.indexOf(drag), 1);
+  FS_ALL.splice(FS_ALL.indexOf(target), 0, drag);
+  renderAdminList();
+  saveOrder();
 }
 /* ---------- ক্যাটাগরি ম্যানেজার (Admin) ---------- */
 var editingCatId = null;

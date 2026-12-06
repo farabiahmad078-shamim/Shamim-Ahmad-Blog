@@ -885,7 +885,7 @@ footer.site ul a:hover svg{color:var(--accent)}
 <!-- ডিলিট নিশ্চিতকরণ -->
 <div class="modal" id="delete-modal" hidden>
   <div class="modal-card">
-    <h3>Delete this post?</h3>
+    <h3 id="delete-heading">Delete this post?</h3>
     <p id="delete-title"></p>
     <div class="modal-actions">
       <button class="btn btn-ghost" type="button" id="delete-cancel">Cancel</button>
@@ -1835,11 +1835,13 @@ function askDelete(id){
   FS_ALL.forEach(function(x){ if (x.id === id) p = x; });
   if (!p) return;
   pendingDeleteId = id;
+  document.getElementById("delete-heading").textContent = "Delete this post?";
   document.getElementById("delete-title").textContent = "“" + (p.title || p.titleEn || p.slug) + "” — this cannot be undone.";
   document.getElementById("delete-modal").hidden = false;
 }
 function askCommentDelete(id, label){
   pendingCommentDeleteId = id;
+  document.getElementById("delete-heading").textContent = "মন্তব্যটা মুছবেন?";
   document.getElementById("delete-title").textContent = "\u201c" + (label || "মন্তব্য") + "\u201d — এই মন্তব্যটা মুছবেন? এটা আর ফেরত আসবে না।";
   document.getElementById("delete-modal").hidden = false;
 }

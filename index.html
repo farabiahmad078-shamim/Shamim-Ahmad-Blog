@@ -2254,6 +2254,8 @@ function renderChips(){
   var u = ui();
   var MAX_SHOW = 7; // "All" + 6 categories
   var hidden = Math.max(0, CATEGORIES.length - MAX_SHOW);
+  // the active filter stays visible even when collapsed, so it is not hidden
+  if (state.cat !== "All" && CATEGORIES.indexOf(state.cat) >= MAX_SHOW) hidden -= 1;
   var html = CATEGORIES.map(function(c, i){
     var extra = (i >= MAX_SHOW && c !== state.cat) ? " chip-extra" : "";
     return '<button type="button" class="chip' + (state.cat===c ? ' on' : '') + extra + '" data-cat="' + esc(c) + '">' + esc(catLabel(c)) + '</button>';

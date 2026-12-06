@@ -374,6 +374,21 @@ html[data-lang="en"] .post-body{line-height:1.8}
 .post-card li::marker{color:var(--accent)}
 .post-card .pc-ex{margin:0; background:var(--surface-2); border-radius:10px; padding:10px 14px; color:var(--ink)}
 @media (max-width:620px){ .post-card{padding:18px; gap:12px} .post-card .pc-num{width:38px; height:38px; font-size:19px} }
+/* ---- সূচিপত্র (TOC) + কার্ড ইন্টার‍্যাকশন — পোস্ট ৩ (2026-12-06) ---- */
+.post-body h3{scroll-margin-top:96px}
+.post-toc{margin:0 0 28px; background:var(--surface); border:1px solid var(--line-strong); border-left:4px solid var(--accent); border-radius:14px; padding:18px 20px}
+.post-toc .toc-title{font-size:15px; font-weight:800; letter-spacing:.04em; color:var(--ink); margin:0 0 10px}
+.post-toc ol{margin:0; padding-left:4px; list-style:none}
+.post-toc .toc-item{display:flex; align-items:baseline; gap:10px; width:100%; text-align:left; background:none; border:0; border-radius:10px; padding:9px 10px; cursor:pointer; font-family:var(--font-ui); font-size:16px; color:var(--ink-2); transition:background .15s ease, color .15s ease, transform .15s ease}
+.post-toc .toc-item:hover{background:var(--accent-soft); color:var(--ink); transform:translateX(3px)}
+.post-toc .toc-item:active{transform:scale(.99)}
+.post-toc .toc-num{flex:none; min-width:26px; height:26px; border-radius:8px; display:grid; place-items:center; background:var(--accent); color:#fff; font-size:14px; font-weight:800; transform:translateY(2px)}
+.post-card{transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease}
+.post-card:hover{transform:translateY(-3px); border-color:var(--accent); box-shadow:0 12px 28px rgba(115,87,255,.18)}
+.post-card:active{transform:translateY(0) scale(.995)}
+.post-card:hover .pc-num{background:var(--accent-deep)}
+.post-callout{transition:border-color .18s ease, box-shadow .18s ease}
+.post-callout:hover{border-color:var(--accent); box-shadow:0 8px 22px rgba(115,87,255,.12)}
 .share-box{
   margin:36px 0 0; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
   padding:22px; display:flex; gap:16px; align-items:center; flex-wrap:wrap;
@@ -2052,6 +2067,7 @@ var UI = {
     workTitle: "See the Author's Work",
     workSub: "Shamim Ahmad's editing, color grading and visual storytelling work, gathered in one place on his portfolio.",
     readNext: "Read Next",
+    tocTitle: "Contents",
     suggestNext: "Next Post",
     homeTitle: "Shamim Ahmad's Blog — Video Editing, Color Grading & Visual Storytelling",
     titleSuffix: " — Shamim Ahmad's Blog",
@@ -2094,6 +2110,7 @@ var UI = {
     workTitle: "লেখকের কাজ দেখুন",
     workSub: "শামীম আহমাদের এডিটিং, কালার গ্রেডিং আর ভিজ্যুয়াল স্টোরিটেলিংয়ের কাজ, এক জায়গায় তার পোর্টফোলিওতে গোছানো।",
     readNext: "এরপর পড়ুন",
+    tocTitle: "সূচিপত্র",
     suggestNext: "পরের লেখা",
     homeTitle: "শামীম আহমাদের ব্লগ — ভিডিও এডিটিং, কালার গ্রেডিং ও ভিজ্যুয়াল স্টোরিটেলিং",
     titleSuffix: " — শামীম আহমাদের ব্লগ",
@@ -2305,9 +2322,9 @@ function renderList(){
 
 /* ================== পোস্ট ভিউ ================== */
 function bodyHTML(blocks){
-  var cardNo = 0;
+  var cardNo = 0, secNo = 0;
   return blocks.map(function(b){
-    if (b.t === "h"){ cardNo = 0; return "<h3>" + esc(b.x) + "</h3>"; }
+    if (b.t === "h"){ cardNo = 0; secNo++; return '<h3 id="sec-' + secNo + '">' + esc(b.x) + "</h3>"; }
     if (b.t === "ul") return "<ul>" + b.x.map(function(li){ return "<li>" + esc(li) + "</li>"; }).join("") + "</ul>";
     if (b.t === "call") return '<aside class="post-callout"><span class="pc-label">' + esc(b.label || "এক লাইনে উত্তর") + '</span><p>' + esc(b.x) + '</p></aside>';
     if (b.t === "div") return '<hr class="post-divider" />';
@@ -2322,6 +2339,16 @@ function bodyHTML(blocks){
     }
     return "<p>" + esc(b.x) + "</p>";
   }).join("");
+}
+/* পোস্টের ## শিরোনাম থেকে সূচিপত্র — ২টার কম শিরোনাম থাকলে কিছু দেখায় না */
+function postTOC(blocks){
+  var heads = (blocks || []).filter(function(b){ return b.t === "h"; });
+  if (heads.length < 2) return "";
+  var u = ui();
+  return '<nav class="post-toc" aria-label="' + esc(u.tocTitle) + '"><div class="toc-title">' + esc(u.tocTitle) + '</div><ol>' +
+    heads.map(function(h, i){
+      return '<li><button type="button" class="toc-item" data-sec="sec-' + (i + 1) + '"><span class="toc-num">' + esc(bnDigits(i + 1)) + '</span><span>' + esc(h.x) + '</span></button></li>';
+    }).join("") + "</ol></nav>";
 }
 function renderPost(slug){
   var idx = -1;
@@ -2346,6 +2373,7 @@ function renderPost(slug){
       '<span class="sep"></span><span>' + esc(pRead(p)) + '</span>' +
     '</div>' +
     '<figure class="post-cover" style="margin-left:0;margin-right:0">' + coverHTML(p, 'tc-hero', (p.coverPos ? 'style="object-position:' + p.coverPos + '"' : '')) + '</figure>' +
+    postTOC(pBody(p)) +
     '<div class="post-body">' + bodyHTML(pBody(p)) + '</div>' +
     '<div class="share-box">' +
       '<div><div class="s-title">' + esc(u.shareTitle) + '</div><div class="s-sub">' + esc(u.shareSub) + '</div></div>' +
@@ -2374,6 +2402,7 @@ function renderPost(slug){
     : '';
   renderComments(p.slug);
   bindCopyButtons($("#view-post"));
+  bindTocItems($("#view-post"));
   observeReveals();
   return true;
 }
@@ -2440,6 +2469,14 @@ function unsubComments(){ if (commentsUnsub){ commentsUnsub(); commentsUnsub = n
 function bindCopyButtons(root){
   $$("[data-copy]", root).forEach(function(b){
     b.addEventListener("click", function(e){ e.preventDefault(); copyLink(b.getAttribute("data-copy")); });
+  });
+}
+function bindTocItems(root){
+  $$(".toc-item", root).forEach(function(b){
+    b.addEventListener("click", function(){
+      var el = document.querySelector('#view-post #' + b.getAttribute("data-sec"));
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   });
 }
 var revealIO = null;

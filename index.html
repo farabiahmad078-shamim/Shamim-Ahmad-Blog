@@ -336,6 +336,21 @@ html[data-lang="en"] .post-body{line-height:1.8}
 .cover-preview .title-cover{aspect-ratio:16/9}
 .card .c-media .title-cover, .featured .f-media .title-cover, .s-card .s-media .title-cover{transition:transform .8s cubic-bezier(.22,.8,.3,1)}
 .card:hover .c-media .title-cover, .featured:hover .f-media .title-cover, .s-card:hover .s-media .title-cover{transform:scale(1.06)}
+/* ---------- মন্তব্য ---------- */
+.comments{margin:44px 0 10px}
+.comments h2{font-family:var(--font-title); font-size:clamp(22px,3vw,28px); margin:0 0 6px}
+.c-count{color:var(--muted); font-size:14.5px; margin:0 0 6px}
+.c-item{display:flex; gap:12px; padding:16px 0; border-top:1px solid var(--line)}
+.c-ava{flex:none; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:17px; color:#fff; background:linear-gradient(135deg,#7357ff,#d01471)}
+.c-item .c-head{display:flex; gap:10px; align-items:baseline; flex-wrap:wrap}
+.c-item .c-name{font-weight:700}
+.c-item .c-date{font-size:13px; color:var(--muted)}
+.c-item .c-text{margin:4px 0 0; line-height:1.7; white-space:pre-wrap; word-break:break-word}
+.c-empty{color:var(--muted); padding:8px 0 18px}
+.c-form{margin-top:20px; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px}
+.c-form .field{margin-bottom:12px}
+.c-form textarea{min-height:96px}
+.c-note{font-size:13.5px; color:var(--muted); margin:10px 0 0}
 .post-body p, .post-body li{font-family:var(--font-post)}
 .post-body p:first-of-type{font-size:19.5px; color:var(--ink)}
 .post-body h3{font-family:var(--font-title); font-weight:400; font-size:25px; color:var(--ink); margin:34px 0 12px; line-height:1.5}
@@ -708,6 +723,7 @@ footer.site ul a:hover svg{color:var(--accent)}
     <div class="wrap">
       <div class="post-wrap" id="post-wrap"></div>
       <div class="related" id="related-slot"></div>
+      <div class="comments" id="comments-slot"></div>
     </div>
   </article>
 
@@ -858,6 +874,12 @@ footer.site ul a:hover svg{color:var(--accent)}
           </div>
 
           <div class="admin-list" id="admin-list"></div>
+          <!-- মন্তব্য মডারেশন -->
+          <div class="editor-panel" id="comments-panel">
+            <h3>Comments / মন্তব্য</h3>
+            <div class="form-error" id="comments-error" role="alert"></div>
+            <div class="admin-list" id="comments-list"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -1531,7 +1553,8 @@ function renderAdmin(){
     document.getElementById("admin-who").textContent = "Signed in as " + currentUser.email;
     renderAdminList();
     renderCatList();
-  }
+    renderAdminComments();
+  } else if (adminCommentsUnsub){ adminCommentsUnsub(); adminCommentsUnsub = null; }
 }
 function renderAdminList(){
   var box = document.getElementById("admin-list");
@@ -1606,6 +1629,34 @@ function dropPostBefore(dragId, targetId){
   FS_ALL.splice(FS_ALL.indexOf(target), 0, drag);
   renderAdminList();
   saveOrder();
+}
+/* ---------- মন্তব্য মডারেশন (Admin) ---------- */
+var adminCommentsUnsub = null;
+function renderAdminComments(){
+  var box = document.getElementById("comments-list");
+  if (!box || !db) return;
+  if (adminCommentsUnsub) adminCommentsUnsub();
+  adminCommentsUnsub = db.collection("comments").limit(50).onSnapshot(function(snap){
+    var all = [];
+    snap.forEach(function(doc){ var d = doc.data(); all.push({ id: doc.id, postSlug: d.postSlug || "", name: (d.name || "").trim(), text: d.text || "", createdMs: d.createdMs || 0 }); });
+    all.sort(function(a, b){ return b.createdMs - a.createdMs; });
+    if (!all.length){ box.innerHTML = '<div class="admin-empty"><b>এখনো কোনো মন্তব্য আসেনি</b>পাঠকরা পোস্টের নিচে মন্তব্য করলে সেগুলো এখানে দেখা যাবে।</div>'; return; }
+    box.innerHTML = all.map(function(c){
+      var p = null; FS_ALL.forEach(function(x){ if (x.slug === c.postSlug) p = x; });
+      var d = new Date(c.createdMs || 0);
+      return '<div class="admin-item">' +
+        '<div class="ai-main"><div class="ai-title">' + esc(c.name || "অতিথি") + ' <span style="color:var(--muted); font-weight:400">— ' + esc(p ? (p.title || p.titleEn || p.slug) : c.postSlug) + '</span></div>' +
+        '<div class="ai-meta">' + esc(bnDateOf(d)) + '</div>' +
+        '<div style="margin-top:4px; line-height:1.6">' + esc(c.text) + '</div></div>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-cdel="' + esc(c.id) + '">Delete</button></div>';
+    }).join("");
+    $$("[data-cdel]", box).forEach(function(b){
+      b.addEventListener("click", function(){
+        if (!confirm("এই মন্তব্যটা মুছবেন?")) return;
+        db.collection("comments").doc(b.getAttribute("data-cdel")).delete().then(function(){ toast("মন্তব্য মুছে গেছে"); }, function(err){ showErr("comments-error", "মুছতে সমস্যা: " + (err && err.message ? err.message : err)); });
+      });
+    });
+  }, function(err){ showErr("comments-error", "মন্তব্য লোড করা যায়নি: " + (err && err.message ? err.message : err)); });
 }
 /* ---------- ক্যাটাগরি ম্যানেজার (Admin) ---------- */
 var editingCatId = null;
@@ -1975,6 +2026,7 @@ var UI = {
     shareTitle: "Share this post",
     shareSub: "This post has its own link — copy it and share it anywhere: Facebook, WhatsApp, Messenger.",
     copyBtn: "Copy Link",
+    commentsTitle: "Comments", commentsEmpty: "No comments yet", commentsEmptyLong: "Be the first to share your thoughts on this post.", commentsName: "Your name", commentsNamePh: "e.g. Rahim", commentsText: "Write your comment", commentsTextPh: "Share your thoughts on this post…", commentsBtn: "Post Comment", commentsNote: "If you leave the name empty, it will show as “Guest”.", commentsPosted: "Comment posted", commentsFail: "Could not post the comment — please try again.", commentsOff: "Comments could not be loaded right now.", commentsGuest: "Guest",
     toast: "Link copied: ",
     prev: "← Previous Post", next: "Next Post →",
     workTitle: "See the Author's Work",
@@ -2015,6 +2067,7 @@ var UI = {
     shareTitle: "লেখাটি শেয়ার করুন",
     shareSub: "এই লেখাটির নিজস্ব লিংক আছে — কপি করে যেকোনো জায়গায় শেয়ার করুন: Facebook, WhatsApp, Messenger।",
     copyBtn: "লিংক কপি করুন",
+    commentsTitle: "মন্তব্য", commentsEmpty: "এখনো কোনো মন্তব্য নেই", commentsEmptyLong: "এই লেখাটা নিয়ে সবার আগে আপনার মতামত জানান।", commentsName: "আপনার নাম", commentsNamePh: "যেমন: রহিম", commentsText: "মন্তব্য লিখুন", commentsTextPh: "এই লেখাটা নিয়ে আপনার মতামত জানান…", commentsBtn: "মন্তব্য করুন", commentsNote: "নাম না দিলে “অতিথি” হিসেবে দেখাবে।", commentsPosted: "মন্তব্য পোস্ট হয়েছে", commentsFail: "মন্তব্য পোস্ট করা যায়নি — আবার চেষ্টা করুন।", commentsOff: "মন্তব্য এখন লোড করা যাচ্ছে না।", commentsGuest: "অতিথি",
     toast: "লিংক কপি হয়েছে: ",
     prev: "← আগের লেখা", next: "পরের লেখা →",
     workTitle: "লেখকের কাজ দেখুন",
@@ -2280,11 +2333,70 @@ function renderPost(slug){
   $("#related-slot").innerHTML = picks.length
     ? '<h2>' + esc(u.readNext) + '</h2><div class="suggest">' + picks.map(function(r, i){ return suggestHTML(r, !!(next && r.slug === next.slug)); }).join("") + '</div>'
     : '';
+  renderComments(p.slug);
   bindCopyButtons($("#view-post"));
   observeReveals();
   return true;
 }
 
+/* ================== মন্তব্য ================== */
+var commentsUnsub = null, commentsSlug = null, commentsCache = [];
+function cDate(c){ var d = new Date(c.createdMs || 0); return lang === "bn" ? bnDateOf(d) : enDateOf(d); }
+function commentItemHTML(c){
+  var nm = c.name || ui().commentsGuest;
+  var initial = nm.trim().charAt(0).toUpperCase() || "?";
+  return '<div class="c-item"><span class="c-ava" aria-hidden="true">' + esc(initial) + '</span>' +
+    '<div style="min-width:0"><div class="c-head"><span class="c-name">' + esc(nm) + '</span><span class="c-date">' + esc(cDate(c)) + '</span></div>' +
+    '<p class="c-text">' + esc(c.text) + '</p></div></div>';
+}
+function renderCommentsList(){
+  var box = document.getElementById("c-list");
+  if (!box) return;
+  var u = ui();
+  var n = commentsCache.length;
+  document.getElementById("c-count").textContent = n ? (lang === "bn" ? locNum(n) + "টি মন্তব্য" : n + (n === 1 ? " comment" : " comments")) : u.commentsEmpty;
+  box.innerHTML = n ? commentsCache.map(commentItemHTML).join("") : '<p class="c-empty">' + esc(u.commentsEmptyLong) + '</p>';
+}
+function renderComments(slug){
+  commentsSlug = slug;
+  var slot = document.getElementById("comments-slot");
+  if (!slot) return;
+  var u = ui();
+  slot.innerHTML = '<div class="comments"><h2>' + esc(u.commentsTitle) + '</h2>' +
+    '<p class="c-count" id="c-count"></p><div id="c-list"></div>' +
+    '<form class="c-form" id="c-form"><div class="field"><label for="c-name">' + esc(u.commentsName) + '</label><input type="text" id="c-name" maxlength="50" placeholder="' + esc(u.commentsNamePh) + '" /></div>' +
+    '<div class="field"><label for="c-text">' + esc(u.commentsText) + '</label><textarea id="c-text" required maxlength="500" placeholder="' + esc(u.commentsTextPh) + '"></textarea></div>' +
+    '<button class="btn btn-primary" type="submit" id="c-submit">' + esc(u.commentsBtn) + '</button>' +
+    '<p class="c-note">' + esc(u.commentsNote) + '</p></form></div>';
+  commentsCache = [];
+  renderCommentsList();
+  if (commentsUnsub){ commentsUnsub(); commentsUnsub = null; }
+  if (!db){ document.getElementById("c-count").textContent = u.commentsOff; document.getElementById("c-submit").disabled = true; return; }
+  commentsUnsub = db.collection("comments").where("postSlug", "==", slug).limit(100)
+    .onSnapshot(function(snap){
+      commentsCache = [];
+      snap.forEach(function(doc){ var d = doc.data(); commentsCache.push({ id: doc.id, name: (d.name || "").trim(), text: d.text || "", createdMs: d.createdMs || 0 }); });
+      commentsCache.sort(function(a, b){ return b.createdMs - a.createdMs; });
+      renderCommentsList();
+    }, function(){ var el = document.getElementById("c-count"); if (el) el.textContent = u.commentsOff; });
+  document.getElementById("c-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("c-name").value.trim();
+    var text = document.getElementById("c-text").value.trim();
+    if (!text) return;
+    var btn = document.getElementById("c-submit");
+    btn.disabled = true;
+    db.collection("comments").add({ postSlug: slug, name: name.slice(0, 50), text: text.slice(0, 500), createdAt: firebase.firestore.FieldValue.serverTimestamp(), createdMs: Date.now() }).then(function(){
+      document.getElementById("c-text").value = "";
+      btn.disabled = false;
+      toast(u.commentsPosted);
+    }, function(){
+      btn.disabled = false;
+      toast(u.commentsFail);
+    });
+  });
+}
+function unsubComments(){ if (commentsUnsub){ commentsUnsub(); commentsUnsub = null; } }
 /* ================== সাধারণ ================== */
 function bindCopyButtons(root){
   $$("[data-copy]", root).forEach(function(b){
@@ -2327,6 +2439,7 @@ function route(){
   $("#view-post").classList.toggle("active", isPost);
   $("#view-admin").classList.toggle("active", isAdmin);
   $("#progress").style.width = "0%";
+  if (!isPost) unsubComments();
   if (isAdmin){
     document.title = "Admin — Shamim Ahmad's Blog";
     window.scrollTo({ top: 0 });

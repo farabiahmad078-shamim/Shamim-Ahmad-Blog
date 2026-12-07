@@ -398,10 +398,13 @@ html[data-lang="en"] .post-body{line-height:1.8}
 /* ---- সূচিপত্র (TOC) + কার্ড ইন্টার‍্যাকশন — পোস্ট ৩ (2026-12-06) ---- */
 .post-body h3{scroll-margin-top:150px}
 .post-toc{margin:0 0 28px; background:var(--surface); border:1px solid var(--line-strong); border-left:4px solid var(--accent); border-radius:14px; padding:18px 20px}
-.post-toc .toc-title{font-size:15px; font-weight:800; letter-spacing:.04em; color:var(--ink); margin:0 0 10px}
+.post-toc .toc-title{font-size:17px; font-weight:800; letter-spacing:.04em; color:var(--ink); margin:0 0 8px; padding-bottom:10px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:8px}
+.post-toc .toc-title::before{content:"\u2630"; color:var(--accent); font-size:16px}
+.post-toc .toc-hint{font-size:13.5px; color:var(--muted); margin:0 0 6px}
 .post-toc ol{margin:0; padding-left:4px; list-style:none}
-.post-toc .toc-item{display:flex; align-items:baseline; gap:10px; width:100%; text-align:left; background:none; border:0; border-radius:10px; padding:9px 10px; cursor:pointer; font-family:var(--font-ui); font-size:16px; color:var(--ink-2); transition:background .15s ease, color .15s ease, transform .15s ease}
-.post-toc .toc-item:hover{background:var(--accent-soft); color:var(--ink); transform:translateX(3px)}
+.post-toc .toc-item{display:flex; align-items:baseline; gap:10px; width:100%; text-align:left; background:none; border:0; border-radius:10px; padding:9px 10px; cursor:pointer; font-family:var(--font-ui); font-size:16px; font-weight:600; color:var(--accent-deep); transition:background .15s ease, color .15s ease, transform .15s ease}
+.post-toc .toc-item::after{content:"\u203a"; margin-left:auto; color:var(--accent); font-size:20px; font-weight:800; line-height:1}
+.post-toc .toc-item:hover{background:var(--accent-soft); color:var(--accent-deep); text-decoration:underline; transform:translateX(3px)}
 .post-toc .toc-item:active{transform:scale(.99)}
 .post-toc .toc-num{flex:none; min-width:26px; height:26px; border-radius:8px; display:grid; place-items:center; background:var(--accent); color:#fff; font-size:14px; font-weight:800; transform:translateY(2px)}
 .post-card{transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease}
@@ -2125,6 +2128,7 @@ var UI = {
     workSub: "Shamim Ahmad's editing, color grading and visual storytelling work, gathered in one place on his portfolio.",
     readNext: "Read Next",
     tocTitle: "Contents",
+    tocHint: "Tap any line to jump to that section",
     suggestNext: "Next Post",
     homeTitle: "Shamim Ahmad's Blog — Video Editing, Color Grading & Visual Storytelling",
     titleSuffix: " — Shamim Ahmad's Blog",
@@ -2168,6 +2172,7 @@ var UI = {
     workSub: "শামীম আহমাদের এডিটিং, কালার গ্রেডিং আর ভিজ্যুয়াল স্টোরিটেলিংয়ের কাজ, এক জায়গায় তার পোর্টফোলিওতে গোছানো।",
     readNext: "এরপর পড়ুন",
     tocTitle: "সূচিপত্র",
+    tocHint: "যেকোনো লাইনে ক্লিক করলেই সেই অংশে চলে যাবেন",
     suggestNext: "পরের লেখা",
     homeTitle: "শামীম আহমাদের ব্লগ — ভিডিও এডিটিং, কালার গ্রেডিং ও ভিজ্যুয়াল স্টোরিটেলিং",
     titleSuffix: " — শামীম আহমাদের ব্লগ",
@@ -2405,7 +2410,7 @@ function postTOC(blocks){
   var heads = (blocks || []).filter(function(b){ return b.t === "h"; });
   if (heads.length < 2) return "";
   var u = ui();
-  return '<nav class="post-toc" aria-label="' + esc(u.tocTitle) + '"><div class="toc-title">' + esc(u.tocTitle) + '</div><ol>' +
+  return '<nav class="post-toc" aria-label="' + esc(u.tocTitle) + '"><div class="toc-title">' + esc(u.tocTitle) + '</div><p class="toc-hint">' + esc(u.tocHint) + '</p><ol>' +
     heads.map(function(h, i){
       return '<li><button type="button" class="toc-item" data-sec="sec-' + (i + 1) + '"><span class="toc-num">' + esc(bnDigits(i + 1)) + '</span><span>' + esc(h.x) + '</span></button></li>';
     }).join("") + "</ol></nav>";

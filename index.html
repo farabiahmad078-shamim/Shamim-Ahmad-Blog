@@ -1002,7 +1002,7 @@ footer.site ul a:hover svg{color:var(--accent)}
   </div>
 </footer>
 
-<button class="to-top" id="to-top" type="button" aria-label="Back to top" title="Back to top">
+<button class="to-top show" id="to-top" type="button" aria-label="Back to top" title="Back to top">
   <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAcCAYAAAAJKR1YAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAMWSURBVFhH7ZVPSBxXHMc/v7fjruNGd12zVjcYSJpCDgkU4jZLKKSkaFbsxUNzNO3FUhAPSTzYveRqa/onILkUQk+FHjyUNFi2hbZCD7GCPTRtqWFE86emadINq7NZZ+b14Lq4E6nCJNSDH3gw837v/ebL9/d788Q8dECzg1D+if+bXUFbseMESZCmtues6rOI1MQ0gF5LLevvPsxDB/xTz8YhpdbSaK2rA625GGshG2lAV0Rth8CCRATP89BaEwqFUEqhlCKkFK/U1fNeohXTv+k/CFSy0q15tNZks1kGBgZIpVJVh+oMg6WVZZLvnuNz6w8+LhVRgLdh/2YlCyTInrPo7u5mcnLyqR4COD88zKvjn3Ii2crhxTkK2qvppc0EBSqZiDA4OIiIMDo6Sm9vL11dXfT09JDJZPhwbIzvQkISxVBjHL2NDwZyqGwtMDU1RTqdJpPJMDMzUxM/Y+5hKLaXkuuQDpscvWex4DnVU/fMHXJdl3w+j2EY5PN5Zmdn+fXmTX66cYNzuRxZcw8Zo44fyiWiSpGLt/hTPEWoLtF80T+5XdxHBaanp+no6KCzs5P29nb2JpOk9u3j9KlTLK2Wuf/1N7xl/8NRI8yb0Rh5e5l7noMSIZSI+1MGcwigWCzS39/PiwcP8vKxY3QcOcKFXA7Pddmf7eYqq4zHkyy6DhERzjcl8AC38tP0E0iQriRtb2vjQaHA3dmfeeOX37C+vIYL/Gnb3NIexyMNeAJnH9zlq1KRocZmDH+yCoEERaNRJiYmsCyL328vcvm117mSSPFOYZm/7RW+vX6d75+skF6a58Kj+xgCb0djfBBPcjYa86eDoIJGRkbo6+vDcRxawhFU72mu2o+Zz3Qy/sllxi5dAgHlrTlZ9DxORhooe5omFfKng6DHvnXVw3EcRAQBpL6ehTt3aDBNVh4+rFm7ftSHG5t5P/4Cucd/8VGyqWYNQQVtvO39iEi1x/ycCJu8FA7zRVvCHwpWsvWLdOMQkU2vESouKRF+LNt8Viz4wxDUoedBIIeeB7uCtmJX0FbsOEH/Ak8vDcVpTotUAAAAAElFTkSuQmCC" alt="" aria-hidden="true">
 </button>
 
@@ -2649,9 +2649,8 @@ window.addEventListener("scroll", function(){
   var sc = window.scrollY || document.documentElement.scrollTop;
   $("header.site").classList.toggle("scrolled", sc > 8);
   var h = document.documentElement;
-  /* ফুটারের কাছে গেলে ফ্লোটিং বোতাম লুকিয়ে যায় — ফুটারে নিজের "Back to top" লিংক আছে */
-  var nearBottom = (h.scrollHeight - (sc + h.clientHeight)) < 140;
-  $("#to-top").classList.toggle("show", !nearBottom);
+  /* ফ্যাব সবসময় দেখা যায় — পোর্টফোলিওর মতো */
+  $("#to-top").classList.add("show");
   if (!$("#view-post").classList.contains("active")){ $("#progress").style.width = "0%"; return; }
   var max = h.scrollHeight - h.clientHeight;
   $("#progress").style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + "%";

@@ -85,7 +85,7 @@ a:hover{text-decoration:underline}
 button{font-family:inherit; cursor:pointer}
 ::selection{background:var(--accent); color:#fff}
 :focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:6px}
-#posts, #about{scroll-margin-top:86px}
+#posts, #about{scroll-margin-top:150px}
 
 /* ---------- header ---------- */
 .progress{position:fixed; inset:0 auto auto 0; height:3px; width:0%; background:linear-gradient(90deg,var(--accent),var(--pink),var(--gold)); z-index:60; transition:width .12s linear}
@@ -230,9 +230,9 @@ html[data-lang="en"] .post-body{line-height:1.8}
   transition:transform .45s cubic-bezier(.22,.8,.3,1), box-shadow .45s ease;
 }
 .featured:hover{transform:translateY(-4px); box-shadow:var(--shadow-lg)}
-.featured .f-media{overflow:hidden; min-height:300px}
+.featured .f-media{overflow:hidden; aspect-ratio:16/9}
 .featured .f-media img{width:100%; height:100%; object-fit:cover; transition:transform .8s cubic-bezier(.22,.8,.3,1)}
-.featured:hover .f-media img{transform:scale(1.045)}
+.featured:hover .f-media img{transform:scale(1.03)}
 .featured .f-body{padding:34px 34px 30px; display:flex; flex-direction:column; gap:12px}
 .f-tag{align-self:flex-start; font-size:12.5px; font-weight:700; letter-spacing:.06em; color:var(--pink); background:var(--pink-soft); padding:5px 12px; border-radius:999px}
 .featured h3{font-family:var(--font-display); font-weight:400; font-size:clamp(24px,3vw,31px); line-height:1.45; margin:2px 0 0}
@@ -250,7 +250,7 @@ html[data-lang="en"] .post-body{line-height:1.8}
 .card:hover{transform:translateY(-6px); box-shadow:var(--shadow-lg); border-color:var(--line-strong)}
 .card .c-media{overflow:hidden; aspect-ratio:16/9.6; background:var(--bg-soft)}
 .card .c-media img{width:100%; height:100%; object-fit:cover; transition:transform .8s cubic-bezier(.22,.8,.3,1)}
-.card:hover .c-media img{transform:scale(1.06)}
+.card:hover .c-media img{transform:scale(1.03)}
 .card .c-body{padding:20px 20px 18px; display:flex; flex-direction:column; gap:9px; flex:1}
 .cat{
   align-self:flex-start; font-size:12.5px; font-weight:700; color:var(--accent-deep);
@@ -356,7 +356,7 @@ html[data-lang="en"] .post-body{line-height:1.8}
 .admin-item .title-cover .tc-cat, .admin-item .title-cover .tc-by{display:none}
 .cover-preview .title-cover{aspect-ratio:16/9}
 .card .c-media .title-cover, .featured .f-media .title-cover, .s-card .s-media .title-cover{transition:transform .8s cubic-bezier(.22,.8,.3,1)}
-.card:hover .c-media .title-cover, .featured:hover .f-media .title-cover, .s-card:hover .s-media .title-cover{transform:scale(1.06)}
+.card:hover .c-media .title-cover, .featured:hover .f-media .title-cover, .s-card:hover .s-media .title-cover{transform:scale(1.03)}
 /* ---------- মন্তব্য ---------- */
 .comments{margin:44px 0 10px}
 .comments h2{font-family:var(--font-title); font-size:clamp(22px,3vw,28px); margin:0 0 6px}
@@ -396,7 +396,7 @@ html[data-lang="en"] .post-body{line-height:1.8}
 .post-card .pc-ex{margin:0; background:var(--surface-2); border-radius:10px; padding:10px 14px; color:var(--ink)}
 @media (max-width:620px){ .post-card{padding:18px; gap:12px} .post-card .pc-num{width:38px; height:38px; font-size:19px} }
 /* ---- সূচিপত্র (TOC) + কার্ড ইন্টার‍্যাকশন — পোস্ট ৩ (2026-12-06) ---- */
-.post-body h3{scroll-margin-top:96px}
+.post-body h3{scroll-margin-top:150px}
 .post-toc{margin:0 0 28px; background:var(--surface); border:1px solid var(--line-strong); border-left:4px solid var(--accent); border-radius:14px; padding:18px 20px}
 .post-toc .toc-title{font-size:15px; font-weight:800; letter-spacing:.04em; color:var(--ink); margin:0 0 10px}
 .post-toc ol{margin:0; padding-left:4px; list-style:none}
@@ -443,7 +443,7 @@ html[data-lang="en"] .post-body{line-height:1.8}
 .s-card:hover{transform:translateY(-3px); box-shadow:var(--shadow); border-color:var(--accent); text-decoration:none}
 .s-card .s-media{flex:0 0 128px; overflow:hidden; background:var(--bg-soft)}
 .s-card .s-media img{width:100%; height:100%; object-fit:cover; transition:transform .8s cubic-bezier(.22,.8,.3,1)}
-.s-card:hover .s-media img{transform:scale(1.07)}
+.s-card:hover .s-media img{transform:scale(1.03)}
 .s-card .s-body{padding:12px 14px 12px 0; display:flex; flex-direction:column; gap:6px; justify-content:center; min-width:0}
 .s-next{
   align-self:flex-start; font-size:11.5px; font-weight:700; letter-spacing:.04em;
@@ -556,9 +556,10 @@ footer.site ul a:hover svg{color:var(--accent)}
   width:46px; height:46px; border-radius:50%; border:1px solid var(--line-strong);
   background:var(--surface); color:var(--muted); display:grid; place-items:center;
   box-shadow:var(--shadow);
-  transition:transform .35s cubic-bezier(.22,.8,.3,1), border-color .25s ease, color .25s ease, background .25s ease;
+  opacity:0; visibility:hidden; pointer-events:none;
+  transition:transform .35s cubic-bezier(.22,.8,.3,1), border-color .25s ease, color .25s ease, background .25s ease, opacity .3s ease, visibility .3s ease;
 }
-.to-top.show{color:var(--accent-deep); border-color:var(--accent); background:var(--accent-soft)}
+.to-top.show{opacity:1; visibility:visible; pointer-events:auto; color:var(--accent-deep); border-color:var(--accent); background:var(--accent-soft)}
 .to-top:hover{border-color:var(--accent); color:var(--accent-deep); transform:translateY(-3px)}
 .field{margin-bottom:16px}
 .field label{display:block; font-weight:700; font-size:14.5px; margin-bottom:7px; color:var(--ink)}
@@ -618,8 +619,8 @@ footer.site ul a:hover svg{color:var(--accent)}
   .hero-intro{flex:none}
   .hero-under .search{flex:none; width:100%; max-width:none}
   .featured{grid-template-columns:1fr}
-  .featured .f-media{min-height:220px}
-  .featured .f-media img{height:230px}
+  .featured .f-media{aspect-ratio:16/9; min-height:0}
+  .featured .f-media img{height:100%}
   .grid{grid-template-columns:repeat(2,1fr)}
   .about-grid{grid-template-columns:1fr}
   .footer-in{grid-template-columns:1fr 1fr}
@@ -1400,6 +1401,21 @@ function bodyToBlocks(body){
     cur.push(l);
   });
   if (cur.length) chunks.push(cur.join("\n"));
+  /* "## শিরোনাম" লাইনের পরেই ফাঁকা লাইন ছাড়া অনুচ্ছেদ থাকলে — শিরোনামটা
+     আলাদা ব্লক হিসেবে কেটে নাও, নাহলে পুরো চাংকটা অনুচ্ছেদ হয়ে "## " লেখা
+     হিসেবে দেখাত। কার্ডের ভেতরের "## " লাইন এতে ভাঙে না। */
+  var expanded = [];
+  chunks.forEach(function(chunk){
+    if (chunk.indexOf(":::card") === 0){ expanded.push(chunk); return; }
+    var ls = chunk.split("\n"), buf = [];
+    function flush(){ if (buf.length){ expanded.push(buf.join("\n")); buf = []; } }
+    ls.forEach(function(l){
+      if (/^#{1,3}\s/.test(l.trim())){ flush(); expanded.push(l); }
+      else buf.push(l);
+    });
+    flush();
+  });
+  chunks = expanded;
   chunks.forEach(function(chunk){
     var lines = chunk.split("\n").map(function(l){ return l.trim(); }).filter(Boolean);
     if (!lines.length) return;
@@ -1495,6 +1511,7 @@ function sortPosts(arr){
   return arr;
 }
 function onFsSnapshot(snap){
+  var firstSnap = !fsLoaded;
   fsLoaded = true; fsOk = true;
   var all = [];
   snap.forEach(function(doc){ all.push(fsToPost(doc.id, doc.data())); });
@@ -1503,6 +1520,10 @@ function onFsSnapshot(snap){
   var pub = all.filter(function(p){ return p.status !== "draft"; });
   POSTS = pub.length ? pub : SAMPLE_POSTS;
   renderList();
+  if (firstSnap && (location.hash || "") === "#about" && !$("#view-post").classList.contains("active")){
+    var ab = document.getElementById("about");
+    if (ab) ab.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   if ((location.hash || "").indexOf("#/post/") === 0 || location.pathname.indexOf("/post/") === 0) route();
   if ($("#view-admin").classList.contains("active")) renderAdminList();
   if ($("#view-admin").classList.contains("active") && currentUser) renderCatList();
@@ -2221,6 +2242,7 @@ function applyStatic(){
 }
 
 var currentSlug = null;
+var lastPostSlug = null;
 function setLang(l){
   if (l !== "en" && l !== "bn") l = "default";
   lang = l;
@@ -2347,7 +2369,9 @@ function renderList(){
   } else {
     $("#grid").innerHTML = gridPosts.map(cardHTML).join("");
   }
-  if (lang === "bn"){
+  if (!fsLoaded){
+    $("#result-count").textContent = (lang === "bn" ? "লেখা লোড হচ্ছে…" : "Loading posts…");
+  } else if (lang === "bn"){
     $("#result-count").textContent = locNum(list.length) + "টি লেখা" + (state.cat !== "All" ? " · বিষয়: " + catLabel(state.cat) : "") + (state.q ? " · খোঁজ: “" + state.q + "”" : "");
   } else {
     $("#result-count").textContent = list.length + (list.length === 1 ? " post" : " posts") + (state.cat !== "All" ? " · Topic: " + state.cat : "") + (state.q ? " · Search: “" + state.q + "”" : "");
@@ -2549,6 +2573,7 @@ function route(){
   var pm = location.pathname.match(/^\/post\/(.+)$/);
   var isPost = (!!m || !!pm) && !isAdmin;
   currentSlug = isPost ? decodeURIComponent((m && m[1]) || (pm && pm[1])) : null;
+  if (!isPost) lastPostSlug = null;
   $("#view-home").classList.toggle("active", !isPost && !isAdmin);
   $("#view-post").classList.toggle("active", isPost);
   $("#view-admin").classList.toggle("active", isAdmin);
@@ -2573,6 +2598,10 @@ function route(){
         $("#post-wrap").innerHTML = '<a class="back-link" href="/">' + esc(ui().back) + '</a>' +
           '<p class="post-loading">' + (fsLoaded ? "লেখাটা লোড করা যায়নি — ইন্টারনেট সংযোগ দেখে পেজটা আবার লোড করুন।" : "লেখাটা লোড হচ্ছে…") + "</p>";
       }
+    } else {
+      /* নতুন পোস্টে গেলে উপর থেকে শুরু — একই পোস্টে ডেটা এলে (স্ন্যাপশট) পড়ার জায়গাটা থাকে */
+      if (currentSlug !== lastPostSlug) window.scrollTo({ top: 0 });
+      lastPostSlug = currentSlug;
     }
   } else {
     document.title = ui().homeTitle;
@@ -2611,9 +2640,11 @@ document.addEventListener("click", function(e){
 window.addEventListener("scroll", function(){
   var sc = window.scrollY || document.documentElement.scrollTop;
   $("header.site").classList.toggle("scrolled", sc > 8);
-  $("#to-top").classList.toggle("show", sc > 600);
-  if (!$("#view-post").classList.contains("active")){ $("#progress").style.width = "0%"; return; }
   var h = document.documentElement;
+  /* ফুটারের কাছে গেলে ফ্লোটিং বোতাম লুকিয়ে যায় — ফুটারে নিজের "Back to top" লিংক আছে */
+  var nearBottom = (h.scrollHeight - (sc + h.clientHeight)) < 140;
+  $("#to-top").classList.toggle("show", sc > 600 && !nearBottom);
+  if (!$("#view-post").classList.contains("active")){ $("#progress").style.width = "0%"; return; }
   var max = h.scrollHeight - h.clientHeight;
   $("#progress").style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + "%";
 }, { passive: true });
